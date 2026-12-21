@@ -1,4 +1,3 @@
-
 from orgalego.core.modeling.graph import OrgGraph
 
 
@@ -25,11 +24,14 @@ def detect_silos(graph: OrgGraph, band: str | None = None) -> dict:
     # flows A -> B and B -> A are merged into a single undirected edge whose
     # weight is their SUM (the total work exchanged), so the modularity sees
     # the real strength of the link instead of a single arbitrary direction.
-    from orgalego.core.modeling.graph import merged_pairs
     nxg = nx.Graph()
     for nid in target.node_ids():
         nxg.add_node(nid)
-    for (u, v), weight in merged_pairs(target).items():
+    merged: dict[tuple, float] = {}
+    for edge in target.edges:
+        key = tuple(sorted((edge.source, edge.target)))
+        merged[key] = merged.get(key, 0.0) + edge.weight
+    for (u, v), weight in merged.items():
         nxg.add_edge(u, v, weight=weight)
 
     if nxg.number_of_edges() == 0:

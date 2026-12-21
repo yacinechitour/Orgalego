@@ -1,11 +1,12 @@
 from dataclasses import dataclass
 
+from orgalego.core.modeling.node import NodeId
+
 
 @dataclass
 class Edge:
-
-    source: str
-    target: str
+    source: NodeId
+    target: NodeId
     weight: float = 1.0
     directed: bool = False
 

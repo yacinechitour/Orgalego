@@ -1,22 +1,27 @@
 import heapq
 import math
+from dataclasses import dataclass, field
 
 from orgalego.core.modeling.graph import OrgGraph
-from orgalego.algorithms import reconstruct_path
 
 
+@dataclass
 class DijkstraResult:
-
-    def __init__(self, source: str):
-        self.source = source
-        self.distances: dict[str, float] = {}
-        self.parents: dict[str, str | None] = {}
+    source: str
+    distances: dict[str, float] = field(default_factory=dict)
+    parents: dict[str, str | None] = field(default_factory=dict)
 
     def path_to(self, target: str) -> list[str] | None:
         """Rebuild the shortest path from the source to target."""
         if self.distances.get(target, math.inf) == math.inf:
             return None
-        return reconstruct_path(self.parents, target)
+        path = []
+        current: str | None = target
+        while current is not None:
+            path.append(current)
+            current = self.parents.get(current)
+        path.reverse()
+        return path
 
 
 def dijkstra(graph: OrgGraph, source: str) -> DijkstraResult:
@@ -36,10 +41,10 @@ def dijkstra(graph: OrgGraph, source: str) -> DijkstraResult:
     while heap:
         dist_u, u = heapq.heappop(heap)
         if u in finalized:
-            continue  
+            continue
         finalized.add(u)
 
-        for (v, cost) in graph.neighbors(u):
+        for v, cost in graph.neighbors(u):
             if v in finalized:
                 continue
             new_dist = dist_u + cost

@@ -5,7 +5,7 @@ def _build_directed_adjacency(graph: OrgGraph) -> dict[str, list[str]]:
 
     adj: dict[str, list[str]] = {nid: [] for nid in graph.node_ids()}
     for u in graph.node_ids():
-        for (v, _c) in graph.neighbors(u):
+        for v, _c in graph.neighbors(u):
             adj[u].append(v)
     return adj
 
@@ -13,8 +13,8 @@ def _build_directed_adjacency(graph: OrgGraph) -> dict[str, list[str]]:
 def _transpose(adj: dict[str, list[str]]) -> dict[str, list[str]]:
     """Return the transposed adjacency (every arrow reversed)."""
     transposed: dict[str, list[str]] = {u: [] for u in adj}
-    for u in adj:
-        for v in adj[u]:
+    for u, targets in adj.items():
+        for v in targets:
             transposed[v].append(u)
     return transposed
 
@@ -31,12 +31,12 @@ def _dfs_finish_order(adj: dict[str, list[str]]) -> list[str]:
         while stack:
             node, processed = stack.pop()
             if processed:
-                order.append(node)  
+                order.append(node)
                 continue
             if node in visited:
                 continue
             visited.add(node)
-            stack.append((node, True))  
+            stack.append((node, True))
             for nb in adj[node]:
                 if nb not in visited:
                     stack.append((nb, False))
@@ -60,10 +60,6 @@ def _dfs_collect(adj: dict[str, list[str]], start: str, visited: set[str]) -> li
 
 
 def kosaraju(graph: OrgGraph) -> list[list[str]]:
-    """Return the list of strongly connected components of the graph.
-
-    Each component is a list of node identifiers.
-    """
     adj = _build_directed_adjacency(graph)
 
     finish_order = _dfs_finish_order(adj)

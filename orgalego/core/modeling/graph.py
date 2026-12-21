@@ -1,18 +1,8 @@
-from orgalego.core.modeling.node import Node
 from orgalego.core.modeling.edge import Edge
-
-
-def merged_pairs(graph: "OrgGraph") -> dict[tuple[str, str], float]:
-
-    merged: dict[tuple[str, str], float] = {}
-    for edge in graph.edges:
-        key = tuple(sorted((edge.source, edge.target)))
-        merged[key] = merged.get(key, 0.0) + edge.weight
-    return merged
+from orgalego.core.modeling.node import Node
 
 
 class OrgGraph:
-
     def __init__(self) -> None:
         self.nodes: dict[str, Node] = {}
         self.edges: list[Edge] = []
@@ -23,17 +13,24 @@ class OrgGraph:
     # ------------------------------------------------------------------
 
     def add_node(self, node: Node) -> None:
-
+        """Add a node. Raises if the identifier already exists."""
         if node.id in self.nodes:
             raise ValueError(f"Node '{node.id}' already exists.")
         self.nodes[node.id] = node
         self.adjacency.setdefault(node.id, [])
 
     def add_edge(self, edge=None, target=None, *, weight=1.0, directed=False) -> None:
+        """Add an edge after checking that both endpoints exist.
 
+        Two calling styles are accepted:
+            graph.add_edge(Edge(source, target, ...))        # object style
+            graph.add_edge(source, target, weight=...)       # shortcut style
+
+        The cost (= edge weight) is stored in the adjacency.
+        """
+        # Shortcut style: first two positional args are the endpoints.
         if not isinstance(edge, Edge):
-            edge = Edge(source=edge, target=target, weight=weight,
-                        directed=directed)
+            edge = Edge(source=edge, target=target, weight=weight, directed=directed)
 
         if edge.source not in self.nodes:
             raise ValueError(f"Edge to unknown node: '{edge.source}'.")
@@ -46,12 +43,13 @@ class OrgGraph:
             self.adjacency[edge.target].append((edge.source, edge.weight))
 
     def remove_node(self, node_id) -> None:
-
+        """Remove a node and every edge touching it (rebuilds the adjacency)."""
         if node_id not in self.nodes:
             raise ValueError(f"Unknown node: '{node_id}'.")
         del self.nodes[node_id]
-        self.edges = [e for e in self.edges
-                      if e.source != node_id and e.target != node_id]
+        self.edges = [
+            e for e in self.edges if e.source != node_id and e.target != node_id
+        ]
         # Rebuild the adjacency from scratch to stay consistent.
         self.adjacency = {nid: [] for nid in self.nodes}
         kept = self.edges
@@ -64,9 +62,11 @@ class OrgGraph:
     # ------------------------------------------------------------------
 
     def neighbors(self, node_id: str) -> list[tuple[str, float]]:
+        """Outgoing neighbors of node_id: list of (neighbor, cost)."""
         return self.adjacency.get(node_id, [])
 
     def node_ids(self) -> list[str]:
+        """List of all node identifiers."""
         return list(self.nodes.keys())
 
     def workload(self, node_id: str) -> float:
@@ -78,19 +78,11 @@ class OrgGraph:
         return round(total, 3)
 
     def total_weight(self) -> float:
+        # Sum of all edge weights (e.g. the total cost of an MST graph).
         return round(sum(edge.weight for edge in self.edges), 4)
 
     def __len__(self) -> int:
         return len(self.nodes)
-
-    def copy(self) -> "OrgGraph":
-
-        g = OrgGraph()
-        for node in self.nodes.values():
-            g.add_node(node)
-        for e in self.edges:
-            g.add_edge(Edge(e.source, e.target, e.weight, e.directed))
-        return g
 
     # ------------------------------------------------------------------
     # Validation
@@ -119,13 +111,30 @@ class OrgGraph:
     # ------------------------------------------------------------------
 
     def get_band_nodes(self, band: str) -> list[str]:
+        """Identifiers of nodes belonging to a rank band.
+
+        band must be 'base', 'intermediate' or 'top'.
+        """
         return [nid for nid, node in self.nodes.items() if node.band == band]
 
-    def as_merged_undirected(self) -> "OrgGraph":
+    def as_undirected(self) -> "OrgGraph":
+        """Copy of the graph where every edge is made undirected.
 
+        Useful for communication-style queries: a communication channel works
+        in both directions regardless of the formal (directed) authority. The
+        directed master graph is left untouched, so Kosaraju keeps seeing the
+        real orientation.
+        """
         g = OrgGraph()
         for node in self.nodes.values():
             g.add_node(node)
-        for (u, v), weight in merged_pairs(self).items():
-            g.add_edge(Edge(source=u, target=v, weight=weight, directed=False))
+        for edge in self.edges:
+            g.add_edge(
+                Edge(
+                    source=edge.source,
+                    target=edge.target,
+                    weight=edge.weight,
+                    directed=False,
+                )
+            )
         return g

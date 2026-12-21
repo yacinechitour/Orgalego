@@ -1,22 +1,29 @@
 from collections import deque
+from dataclasses import dataclass, field
 
 from orgalego.core.modeling.graph import OrgGraph
-from orgalego.algorithms import reconstruct_path
 
 
+@dataclass
 class BFSResult:
-
-    def __init__(self, source: str):
-        self.source = source
-        self.distances: dict[str, int] = {}
-        self.parents: dict[str, str | None] = {}
+    source: str
+    distances: dict[str, int] = field(default_factory=dict)
+    parents: dict[str, str | None] = field(default_factory=dict)
 
     def path_to(self, target: str) -> list[str] | None:
 
         if target not in self.distances:
             return None
 
-        return reconstruct_path(self.parents, target)
+        path = []
+        current: str | None = target
+
+        while current is not None:
+            path.append(current)
+            current = self.parents.get(current)
+
+        path.reverse()
+        return path
 
 
 def bfs(graph: OrgGraph, source: str) -> BFSResult:
@@ -29,14 +36,13 @@ def bfs(graph: OrgGraph, source: str) -> BFSResult:
     result.parents[source] = None
 
     queue: deque[str] = deque([source])
-    
-    while queue:
 
+    while queue:
         u = queue.popleft()
         du = result.distances[u]
 
-        for (v, _cost) in graph.neighbors(u):
-            if v not in result.distances: 
+        for v, _cost in graph.neighbors(u):
+            if v not in result.distances:
                 result.distances[v] = du + 1
                 result.parents[v] = u
                 queue.append(v)
@@ -45,5 +51,5 @@ def bfs(graph: OrgGraph, source: str) -> BFSResult:
 
 
 def hierarchical_distance(graph: OrgGraph, source: str, target: str) -> int | None:
-    
+
     return bfs(graph, source).distances.get(target)
