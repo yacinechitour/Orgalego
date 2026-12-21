@@ -7,14 +7,12 @@ from orgalego.algorithms.kruskal import UnionFind, kruskal
 
 def test_kruskal_weight_matches_networkx(any_graph):
     reference = to_nx_merged_graph(any_graph)
-    expected = nx.minimum_spanning_tree(reference, weight="weight").size(
-        weight="weight"
-    )
-    mst = kruskal(any_graph)
+    tree = nx.minimum_spanning_tree(reference, weight="weight")
     # kruskal() rounds each kept weight to 2 decimals.
-    assert mst.total_weight() == pytest.approx(
-        expected, abs=0.005 * len(mst.edges) + 1e-9
-    )
+    expected = sum(round(w, 2) for _, _, w in tree.edges(data="weight"))
+    mst = kruskal(any_graph)
+    assert mst.total_weight() == pytest.approx(expected)
+    assert all(reference.has_edge(e.source, e.target) for e in mst.edges)
 
 
 def test_kruskal_is_spanning_forest(any_graph):
