@@ -1,105 +1,160 @@
 # OrgaLego
 
-**Modeling an Organization as a Weighted Directed Graph and Diagnosing It with Graph Algorithms.**
+[![CI](https://github.com/yacinechitour/Orgalego/actions/workflows/ci.yml/badge.svg)](https://github.com/yacinechitour/Orgalego/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![NetworkX](https://img.shields.io/badge/Dependency-NetworkX-lightgrey.svg)](https://networkx.org/)
-[![PSL](https://img.shields.io/badge/Universit%C3%A9%20PSL-IBSAI-1a5276.svg)]()
+OrgaLego models an organization as a weighted directed graph and answers
+management questions with graph algorithms: how far someone is from the top,
+which communication path costs least, where dependency loops and bottlenecks
+are, and which groups mostly work among themselves.
 
----
+Student project by Yacine Chitour and Rayane El-Fatimi, International Bachelor
+of Science in Artificial Intelligence (IBSAI / PSAI), Université PSL, June 2026.
 
-## Overview
+## Model
 
-Traditional organizational charts are descriptive but computationally inert—they hide systemic bottlenecks, shadow teams, and approval deadlocks.
+- Nodes are the entities of the organization: the organization itself,
+  divisions, teams, support units and people. Each node has a `rank` between
+  0 and 10, split into three bands: base `[0, 4)`, intermediate `[4, 7)` and
+  top `[7, 10]`.
+- Edges carry work from a source to a target, and the weight is the intensity
+  or cost of the relation. A relation that goes both ways is stored as two
+  directed edges, which can have different weights.
+- A node's workload is computed at load time as the sum of the weights of the
+  edges it receives. It is not stored in the data.
 
-**OrgaLego** operationalizes any corporate or academic structure by mapping its entities, roles, and interactions onto a single **weighted, directed graph** $G = (V, E)$. Running a suite of graph algorithms turns high-level managerial inquiries into deterministic mathematical diagnostics.
+The whole organization is described in one JSON file (`data/org_master.json`).
+The code only uses generic node types and roles (organization, division, team,
+person; lead, contributor, member...), so another organization can be
+described with another data file.
 
----
+## Algorithms
 
-## Core Modeling Philosophy
+BFS, Dijkstra, Kosaraju and Kruskal (with union-find) are written by hand in
+plain Python. Betweenness centrality and Louvain community detection use
+NetworkX.
 
-OrgaLego models any organization from two minimal primitives:
+| Question | Algorithm | File | Implementation |
+| --- | --- | --- | --- |
+| How many levels separate two entities? | BFS | `algorithms/bfs.py` | by hand |
+| Which communication path costs least? | Dijkstra | `algorithms/dijkstra.py` | by hand |
+| Where do entities depend on each other in a loop? | Kosaraju (strongly connected components) | `algorithms/kosaraju.py` | by hand |
+| Which relations keep everyone connected at the lowest cost? | Kruskal (minimum spanning tree) | `algorithms/kruskal.py` | by hand |
+| Who sits on most of the shortest paths? | Betweenness centrality | `algorithms/betweenness.py` | NetworkX |
+| Which groups mostly work among themselves? | Louvain | `algorithms/louvain_wrapper.py` | NetworkX |
 
-- **Nodes ($v \in V$):** Discrete entities (parent organization, schools/divisions, research labs, support departments, or individual personnel). Each node carries a normalized hierarchical **rank** $\in [0, 10]$, partitioned into three operational bands:
-  - **Base:** $[0, 4)$
-  - **Intermediate:** $[4, 7)$
-  - **Top:** $[7, 10]$
-- **Edges ($e \in E$):** Directional workflow or communication pipelines with weight $w(u, v)$ representing real-world coordination cost or interaction intensity. Reciprocal yet asymmetric relationships are represented as pairs of anti-parallel directed edges.
+The `analysis/` package builds on these modules.
 
-Complex metrics are derived dynamically from the topology rather than hardcoded—for example, an individual's operational **workload**:
+`diagnosis.py` has one `run_*_diagnosis` function per algorithm. Each prints
+a short report and returns the raw result; with `do_print=False` it only
+returns it. Kosaraju runs on the directed graph. The other diagnoses use an
+undirected view, since a communication channel works both ways.
 
-$$\text{Workload}(v) = \sum_{(u \to v) \in E} w(u, v)$$
+`sensitivity.py` changes the graph in four ways (adds a shortcut, removes the
+most central node, makes an edge on the path heavier, cuts an edge on the
+path) and compares the metrics before and after each change.
 
----
+`finance.py` computes the net financial flow per unit and per team, and
+compares each person's flow with their workload.
 
-## The Six-Lens Algorithmic Framework
+## Dataset
 
-Core traversal, shortest-path, connectivity, and spanning-tree algorithms (**BFS, Dijkstra, Kosaraju, Kruskal**) were implemented **entirely from scratch** using Python's standard library, while advanced topological community detection leverages optimized wrappers.
+`data/org_master.json` is a fictional model of Université PSL with 623 nodes
+and 1,512 directed edges. It has 1 organization, 8 schools (ENS, MINES Paris,
+Dauphine, ESPCI and others), 35 teams or labs, 19 support units
+(administration, housing, sports, student union and others) and 560 people,
+65 of whom hold more than one role. `tests/test_dataset.py` checks these
+figures.
 
-| Managerial Lens | Graph Algorithm | Implementation | Operational Diagnostic & Application |
-| :--- | :--- | :---: | :--- |
-| **Hierarchical Depth** | Breadth-First Search (`bfs.py`) | From scratch | Shortest unweighted path from any member to the executive node to measure vertical distance. |
-| **Coordination Cost** | Dijkstra (`dijkstra.py`) | From scratch | Fastest communication channels between units, treating edge weights as coordination friction. |
-| **Dependency Loops** | Kosaraju SCC (`kosaraju.py`) | From scratch | Detects Strongly Connected Components where circular approvals create validation deadlocks. |
-| **Coordination Backbone** | Kruskal MST + Union-Find (`kruskal.py`) | From scratch | Extracts the minimum-cost spanning backbone to safeguard essential paths during restructuring. |
-| **Key-Person Risk** | Betweenness Centrality (`betweenness.py`) | Custom / Graph Core | Flags structural bottlenecks by measuring how often a node sits on optimal communication paths. |
-| **Silo Detection** | Louvain Community Detection (`louvain_wrapper.py`) | Wrapper (`networkx`) | Partitions the graph by actual interaction density to expose organizational silos and shadow teams. |
+## Installation
 
-### Additional Analysis Modules
-- **`diagnosis.py`:** Formats raw algorithmic outputs into executive-ready diagnostic reports consumed by `demo.ipynb`.
-- **`sensitivity.py`:** Restructuring simulation engine to evaluate topological impact before organizational changes.
-- **`finance.py`:** Models signed budgetary and monetary flows across units.
+With [uv](https://docs.astral.sh/uv/):
 
----
-
-## Production Validation: Synthesized Université PSL Ecosystem
-
-To stress-test scalability and real-world interpretability, OrgaLego was validated on a comprehensive fictionalized structural dataset of **Université PSL** stored as a single source of truth in `data/org_master.json`:
-
-- **Scale:** **623 nodes** and **1,512 directed weighted edges**.
-- **Institutional Entities:** 1 master university node, 8 specialized schools (e.g., Mines Paris, ESPCI, ENS), 35 academic departments & research labs, and 19 cross-functional support units (administrative boards, sports associations, student unions, housing committees).
-- **Personnel Population:** 560 simulated members (244 undergraduate/graduate students, 90 PhD candidates, 61 full-time researchers, 56 faculty instructors, 19 administrative leads, and 16 laboratory directors).
-- **Cross-Affiliations:** **65 multi-affiliated personnel** (e.g., joint teaching/research appointments across schools or committee seats), providing a realistic stress test for Betweenness bottlenecks and Louvain silo detection.
-- **Interactive Macro Visualization (`psl_organisation.html`):** A standalone interactive HTML network graph allowing browser-based exploration of clusters, Louvain communities, and cross-institutional touchpoints.
-
----
-
-## Repository Structure
-
-```text
-orgalego/
-├── demo.ipynb               # Interactive Analysis & Demonstration Notebook
-├── requirements.txt         # Minimal external dependencies (networkx)
-├── psl_organisation.html    # Interactive Macro Graph Visualization (PSL)
-├── data/
-│   └── org_master.json      # Single Source of Truth (JSON schema)
-└── orgalego/
-    ├── __init__.py
-    ├── core/
-    │   ├── modeling/        # Core primitives (node.py, edge.py, graph.py)
-    │   └── loader.py        # Validating JSON parser & graph builder
-    ├── algorithms/
-    │   ├── bfs.py           # Breadth-First Search (Hierarchical Depth)
-    │   ├── dijkstra.py      # Shortest Path (Communication Efficiency)
-    │   ├── kosaraju.py      # Strongly Connected Components (Dependency Loops)
-    │   ├── kruskal.py       # Minimum Spanning Tree via Union-Find (Backbone)
-    │   ├── betweenness.py   # Centrality Mapping (Key-Person Risk)
-    │   └── louvain_wrapper.py # Community Detection (Silo Resolution)
-    └── analysis/
-        ├── diagnosis.py     # Polished Reporting & Visualization Wrappers
-        ├── sensitivity.py   # Restructuring Simulation Engine
-        └── finance.py       # Signed Budgetary & Monetary Flows
+```bash
+git clone https://github.com/yacinechitour/Orgalego.git
+cd Orgalego
+uv sync
 ```
 
+Or with pip, in a virtual environment:
 
+```bash
+pip install -e .
+```
 
-To inspect the full macro-scale graph directly in your browser, open `psl_organisation.html`.
+The only runtime dependency is NetworkX.
 
----
+## Usage
 
-## Authors
+From the repository root:
 
-- **Yacine Chitour**
-- **Rayane El-Fatimi**
+```python
+from orgalego.analysis.diagnosis import run_bfs_diagnosis, run_dijkstra_diagnosis
+from orgalego.core.loader import load_graph
 
-*Inaugural Cohort, International Bachelor of Science in Artificial Intelligence (IBSAI / PSAI) — Université PSL (June 2026)*
+graph = load_graph("data/org_master.json")
+print(len(graph), "nodes,", len(graph.edges), "edges")
+
+run_bfs_diagnosis(graph, source="85", target="1")
+run_dijkstra_diagnosis(graph, source="85", target="1")
+```
+
+Output:
+
+```text
+623 nodes, 1512 edges
+BFS  | source=85  target=1
+  85 (Hana Eustache)  ->  1 (PSL University)
+  Distance: 4 hop(s)
+  Path: Hana Eustache -> Clara Martins -> MSc Artificial Intelligence (PSAI) -> Paris School of AI -> PSL University
+  Interpretation: PSL University is 4 relation(s) away from Hana Eustache.
+Dijkstra  | source=85  target=1
+  Total cost: 5.5
+  Path:
+    85 -> Hana Eustache (representative)
+    70 -> Clara Martins (lead)
+    69 -> MSc Artificial Intelligence (PSAI) ()
+    34 -> Paris School of AI ()
+    1 -> PSL University ()
+  Interpretation: communication must go through Clara Martins, MSc Artificial Intelligence (PSAI), Paris School of AI.
+```
+
+The notebook `demo.ipynb` runs every analysis on the PSL dataset:
+
+```bash
+uv run --with jupyterlab jupyter lab demo.ipynb
+```
+
+## Tests
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+The tests compare BFS, Dijkstra, Kosaraju and Kruskal with NetworkX on a small
+hand-built graph and on the PSL dataset. GitHub Actions runs them on Python
+3.10 to 3.13.
+
+## Repository structure
+
+```text
+.
+├── data/
+│   └── org_master.json        # PSL dataset
+├── demo.ipynb                 # analyses on the PSL dataset
+├── orgalego/
+│   ├── core/
+│   │   ├── loader.py          # JSON -> OrgGraph
+│   │   └── modeling/          # node.py, edge.py, graph.py
+│   ├── algorithms/            # bfs, dijkstra, kosaraju, kruskal, betweenness, louvain_wrapper
+│   └── analysis/              # diagnosis, sensitivity, finance
+├── tests/
+└── pyproject.toml
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
