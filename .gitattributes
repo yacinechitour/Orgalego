@@ -1,0 +1,2 @@
+# Count only the Python package in the language statistics.
+*.ipynb linguist-detectable=false
