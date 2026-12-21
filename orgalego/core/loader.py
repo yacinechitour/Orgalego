@@ -36,7 +36,9 @@ def build_graph(data: dict) -> OrgGraph:
             directed=bool(e.get("directed", False)),
         ))
 
-
+    # Workload is DERIVED, not stored: each node's workload is the work it
+    # receives (sum of incoming edge weights). The edges are the single
+    # source of truth.
     for nid, node in graph.nodes.items():
         node.workload = graph.workload(nid)
 

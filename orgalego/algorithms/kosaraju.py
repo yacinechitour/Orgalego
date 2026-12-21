@@ -60,10 +60,6 @@ def _dfs_collect(adj: dict[str, list[str]], start: str, visited: set[str]) -> li
 
 
 def kosaraju(graph: OrgGraph) -> list[list[str]]:
-    """Return the list of strongly connected components of the graph.
-
-    Each component is a list of node identifiers.
-    """
     adj = _build_directed_adjacency(graph)
 
     finish_order = _dfs_finish_order(adj)

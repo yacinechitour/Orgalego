@@ -1,4 +1,4 @@
-from orgalego.core.modeling.graph import OrgGraph, merged_pairs
+from orgalego.core.modeling.graph import OrgGraph
 from orgalego.core.modeling.edge import Edge
 
 
@@ -29,11 +29,25 @@ class UnionFind:
 
 
 
+def _merged_undirected_edges(graph: OrgGraph) -> list[tuple[float, str, str]]:
+
+    merged: dict[tuple[str, str], float] = {}
+    for edge in graph.edges:
+        key = tuple(sorted((edge.source, edge.target)))
+        merged[key] = merged.get(key, 0.0) + edge.weight
+
+    out: list[tuple[float, str, str]] = []
+    for (u, v), weight in merged.items():
+        out.append((weight, u, v))
+    return out
+
+
+
 def kruskal(graph: OrgGraph) -> OrgGraph:
     
     mst = OrgGraph()
     uf = UnionFind(graph.node_ids())
-    edges = sorted((w, u, v) for (u, v), w in merged_pairs(graph).items())
+    edges = sorted(_merged_undirected_edges(graph))
 
     for node in graph.nodes.values(): mst.add_node(node)
 

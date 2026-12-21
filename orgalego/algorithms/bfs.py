@@ -1,22 +1,30 @@
 from collections import deque
+from dataclasses import dataclass, field
 
 from orgalego.core.modeling.graph import OrgGraph
-from orgalego.algorithms import reconstruct_path
 
 
+@dataclass
 class BFSResult:
 
-    def __init__(self, source: str):
-        self.source = source
-        self.distances: dict[str, int] = {}
-        self.parents: dict[str, str | None] = {}
+    source: str
+    distances: dict[str, int] = field(default_factory=dict)
+    parents: dict[str, str | None] = field(default_factory=dict)
 
     def path_to(self, target: str) -> list[str] | None:
 
         if target not in self.distances:
             return None
+        
+        path = []
+        current: str | None = target
 
-        return reconstruct_path(self.parents, target)
+        while current is not None:
+            path.append(current)
+            current = self.parents.get(current)
+            
+        path.reverse()
+        return path
 
 
 def bfs(graph: OrgGraph, source: str) -> BFSResult:
