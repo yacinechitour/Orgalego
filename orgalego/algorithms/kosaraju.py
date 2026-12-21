@@ -13,8 +13,8 @@ def _build_directed_adjacency(graph: OrgGraph) -> dict[str, list[str]]:
 def _transpose(adj: dict[str, list[str]]) -> dict[str, list[str]]:
     """Return the transposed adjacency (every arrow reversed)."""
     transposed: dict[str, list[str]] = {u: [] for u in adj}
-    for u in adj:
-        for v in adj[u]:
+    for u, targets in adj.items():
+        for v in targets:
             transposed[v].append(u)
     return transposed
 

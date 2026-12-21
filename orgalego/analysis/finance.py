@@ -1,4 +1,5 @@
 import collections
+
 from orgalego.core.modeling.graph import OrgGraph
 
 

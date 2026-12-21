@@ -1,6 +1,5 @@
-from orgalego.core.modeling.graph import OrgGraph
 from orgalego.core.modeling.edge import Edge
-
+from orgalego.core.modeling.graph import OrgGraph
 
 
 class UnionFind:

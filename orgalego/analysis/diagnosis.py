@@ -11,12 +11,12 @@ The diagnosis covers:
     5. Betweenness : bottlenecks.
 """
 
-from orgalego.core.modeling.graph import OrgGraph
+from orgalego.algorithms.betweenness import betweenness_centrality
 from orgalego.algorithms.bfs import bfs
 from orgalego.algorithms.dijkstra import shortest_path
 from orgalego.algorithms.kosaraju import feedback_loops
 from orgalego.algorithms.kruskal import kruskal
-from orgalego.algorithms.betweenness import betweenness_centrality
+from orgalego.core.modeling.graph import OrgGraph
 
 
 def _label(graph: OrgGraph, node_id: str) -> str:

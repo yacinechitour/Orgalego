@@ -1,8 +1,8 @@
 import json
 
-from orgalego.core.modeling.node import Node
 from orgalego.core.modeling.edge import Edge
 from orgalego.core.modeling.graph import OrgGraph
+from orgalego.core.modeling.node import Node
 
 
 def load_graph(path: str) -> OrgGraph:

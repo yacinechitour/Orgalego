@@ -15,14 +15,13 @@ Compared metrics:
 import copy
 import math
 
-from orgalego.core.modeling.graph import OrgGraph
-from orgalego.core.modeling.edge import Edge
+from orgalego.algorithms.betweenness import betweenness_centrality
 from orgalego.algorithms.bfs import hierarchical_distance
 from orgalego.algorithms.dijkstra import shortest_path
-from orgalego.algorithms.kruskal import kruskal
 from orgalego.algorithms.kosaraju import feedback_loops
-from orgalego.algorithms.betweenness import betweenness_centrality
-
+from orgalego.algorithms.kruskal import kruskal
+from orgalego.core.modeling.edge import Edge
+from orgalego.core.modeling.graph import OrgGraph
 
 # ----------------------------------------------------------------------
 # Perturbation scenarios (each returns a new modified graph)

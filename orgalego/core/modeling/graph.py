@@ -1,5 +1,5 @@
-from orgalego.core.modeling.node import Node
 from orgalego.core.modeling.edge import Edge
+from orgalego.core.modeling.node import Node
 
 
 class OrgGraph:
