@@ -1,0 +1,36 @@
+[project]
+name = "orgalego"
+version = "0.1.0"
+description = "Model an organization as a weighted directed graph and analyse it with graph algorithms."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Yacine Chitour" },
+    { name = "Rayane El-Fatimi" },
+]
+requires-python = ">=3.10"
+dependencies = [
+    "networkx>=3.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.15",
+    "nbconvert>=7",
+    "ipykernel>=6",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["orgalego"]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
