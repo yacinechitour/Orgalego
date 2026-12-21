@@ -55,8 +55,8 @@ undirected view, since a communication channel works both ways.
 most central node, makes an edge on the path heavier, cuts an edge on the
 path) and compares the metrics before and after each change.
 
-`finance.py` computes the net financial flow per unit and per team, and
-compares each person's flow with their workload.
+`finance.py` computes the net financial flow per unit and compares each
+person's flow with their workload.
 
 ## Dataset
 
