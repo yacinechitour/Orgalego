@@ -1,4 +1,3 @@
-
 from orgalego.core.modeling.graph import OrgGraph
 
 

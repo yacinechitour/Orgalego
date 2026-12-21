@@ -7,7 +7,6 @@ from orgalego.core.modeling.graph import OrgGraph
 
 @dataclass
 class DijkstraResult:
-
     source: str
     distances: dict[str, float] = field(default_factory=dict)
     parents: dict[str, str | None] = field(default_factory=dict)
@@ -42,10 +41,10 @@ def dijkstra(graph: OrgGraph, source: str) -> DijkstraResult:
     while heap:
         dist_u, u = heapq.heappop(heap)
         if u in finalized:
-            continue  
+            continue
         finalized.add(u)
 
-        for (v, cost) in graph.neighbors(u):
+        for v, cost in graph.neighbors(u):
             if v in finalized:
                 continue
             new_dist = dist_u + cost

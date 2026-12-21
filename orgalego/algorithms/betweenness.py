@@ -41,7 +41,5 @@ def betweenness_centrality(
                 nxg.add_edge(e.target, e.source, weight=e.weight)
 
     weight_attr = "weight" if weighted else None
-    scores = nx.betweenness_centrality(
-        nxg, normalized=normalized, weight=weight_attr
-    )
+    scores = nx.betweenness_centrality(nxg, normalized=normalized, weight=weight_attr)
     return {nid: round(score, 4) for nid, score in scores.items()}

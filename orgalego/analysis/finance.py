@@ -10,7 +10,7 @@ def _people_of_team(graph: OrgGraph, team_id) -> list:
     q = collections.deque([team_id])
     while q:
         u = q.popleft()
-        for (v, _cost) in graph.neighbors(u):
+        for v, _cost in graph.neighbors(u):
             if v in seen:
                 continue
             seen.add(v)
@@ -22,7 +22,7 @@ def _people_of_team(graph: OrgGraph, team_id) -> list:
 
 def payroll_by_unit(graph: OrgGraph) -> dict[str, float]:
     totals: dict[str, float] = collections.defaultdict(float)
-    
+
     for n in graph.nodes.values():
         if n.node_type == "person":
             totals[n.unit_axis] += n.financial_flow
@@ -46,8 +46,16 @@ def financial_flow_vs_workload(graph: OrgGraph) -> list[dict]:
             continue
         load = n.workload
         ratio = round(n.financial_flow / load, 2) if load else None
-        rows.append({"id": nid, "label": n.label, "role": n.role_family,
-                     "financial_flow": n.financial_flow, "workload": load, "ratio": ratio})
+        rows.append(
+            {
+                "id": nid,
+                "label": n.label,
+                "role": n.role_family,
+                "financial_flow": n.financial_flow,
+                "workload": load,
+                "ratio": ratio,
+            }
+        )
     return rows
 
 
@@ -57,11 +65,20 @@ def run_finance_report(graph: OrgGraph, do_print: bool = True) -> dict:
     by_team = payroll_by_team(graph)
     ratios = financial_flow_vs_workload(graph)
     total = round(sum(n.financial_flow for n in graph.nodes.values()), 2)
-    income = round(sum(n.financial_flow for n in graph.nodes.values() if n.financial_flow > 0), 2)
-    cost = round(sum(n.financial_flow for n in graph.nodes.values() if n.financial_flow < 0), 2)
-    report = {"total": total, "income": income, "cost": cost,
-              "by_unit": by_unit, "by_team": by_team,
-              "flow_vs_workload": ratios}
+    income = round(
+        sum(n.financial_flow for n in graph.nodes.values() if n.financial_flow > 0), 2
+    )
+    cost = round(
+        sum(n.financial_flow for n in graph.nodes.values() if n.financial_flow < 0), 2
+    )
+    report = {
+        "total": total,
+        "income": income,
+        "cost": cost,
+        "by_unit": by_unit,
+        "by_team": by_team,
+        "flow_vs_workload": ratios,
+    }
 
     if do_print:
         print("MONEY FLOW  | sign: negative = paid out, positive = income")
@@ -82,6 +99,8 @@ def run_finance_report(graph: OrgGraph, do_print: bool = True) -> dict:
         paid = [r for r in ratios if r["ratio"] is not None and r["financial_flow"] < 0]
         print("  Most expensive per unit of work (financial_flow / workload):")
         for r in sorted(paid, key=lambda r: r["ratio"])[:5]:
-            print(f"    {r['label']:28.28} flow={r['financial_flow']:>7,.0f} "
-                  f"load={r['workload']:>5} ratio={r['ratio']:>9,.0f}")
+            print(
+                f"    {r['label']:28.28} flow={r['financial_flow']:>7,.0f} "
+                f"load={r['workload']:>5} ratio={r['ratio']:>9,.0f}"
+            )
     return report

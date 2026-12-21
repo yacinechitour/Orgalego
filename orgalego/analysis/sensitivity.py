@@ -27,6 +27,7 @@ from orgalego.core.modeling.graph import OrgGraph
 # Perturbation scenarios (each returns a new modified graph)
 # ----------------------------------------------------------------------
 
+
 def add_edge_scenario(graph: OrgGraph, edge: Edge) -> OrgGraph:
     """Return a copy of the graph with one edge added."""
     g = copy.deepcopy(graph)
@@ -47,7 +48,9 @@ def remove_edge_scenario(graph: OrgGraph, source: str, target: str) -> OrgGraph:
     return g
 
 
-def change_weight_scenario(graph: OrgGraph, source: str, target: str, new_weight: float) -> OrgGraph:
+def change_weight_scenario(
+    graph: OrgGraph, source: str, target: str, new_weight: float
+) -> OrgGraph:
     """Return a copy of the graph with the (source, target) weight changed."""
     g = OrgGraph()
     for node in graph.nodes.values():
@@ -77,6 +80,7 @@ def remove_node_scenario(graph: OrgGraph, node_id: str) -> OrgGraph:
 # Metric computation
 # ----------------------------------------------------------------------
 
+
 def compute_metrics(graph: OrgGraph, pole_a: str, pole_b: str) -> dict:
     """Compute the reference set of metrics on a graph.
 
@@ -89,7 +93,9 @@ def compute_metrics(graph: OrgGraph, pole_a: str, pole_b: str) -> dict:
     comm_graph = graph.as_undirected()
     both = pole_a in graph.nodes and pole_b in graph.nodes
     bfs_dist = hierarchical_distance(comm_graph, pole_a, pole_b) if both else None
-    _, dij_cost = shortest_path(comm_graph, pole_a, pole_b) if both else (None, math.inf)
+    _, dij_cost = (
+        shortest_path(comm_graph, pole_a, pole_b) if both else (None, math.inf)
+    )
     scores = betweenness_centrality(graph)
     max_centrality = max(scores.values()) if scores else 0.0
     mst = kruskal(graph)
@@ -113,6 +119,7 @@ def _fmt(value) -> str:
 # High-level wrapper (notebook-facing API)
 # ===========================================================================
 
+
 def _delta(before, after):
     """Signed numeric delta between two metric values (None-safe).
 
@@ -121,9 +128,9 @@ def _delta(before, after):
     if before is None and after is None:
         return 0.0, False, False, False
     if before is not None and after is None:
-        return None, True, False, True          # connection lost
+        return None, True, False, True  # connection lost
     if before is None and after is not None:
-        return None, False, True, True          # connection gained
+        return None, False, True, True  # connection gained
     d = round(after - before, 3)
     return d, False, False, (d != 0)
 
@@ -136,30 +143,42 @@ def _impact_score(before: dict, after: dict) -> float:
     break, not just a numeric shift). Used only to RANK scenarios by impact.
     """
     score = 0.0
-    for key in ("bfs_distance", "dijkstra_cost", "max_centrality",
-                "mst_weight", "n_feedback_loops"):
+    for key in (
+        "bfs_distance",
+        "dijkstra_cost",
+        "max_centrality",
+        "mst_weight",
+        "n_feedback_loops",
+    ):
         b, a = before[key], after[key]
         if b is None or a is None:
             if b != a:
-                score += 1.0          # reachability flip: big qualitative impact
+                score += 1.0  # reachability flip: big qualitative impact
             continue
         denom = abs(b) if b not in (0, 0.0) else 1.0
         score += abs(a - b) / denom
     return round(score, 3)
 
 
-def _scenario_block(graph: OrgGraph, title: str, perturbed: OrgGraph,
-                    source, target, note: str) -> dict:
+def _scenario_block(
+    graph: OrgGraph, title: str, perturbed: OrgGraph, source, target, note: str
+) -> dict:
     """Compute the full before/after metric set for one scenario."""
     before = compute_metrics(graph, source, target)
     after = compute_metrics(perturbed, source, target)
     impact = _impact_score(before, after)
-    return {"scenario": title, "before": before, "after": after,
-            "impact": impact, "note": note}
+    return {
+        "scenario": title,
+        "before": before,
+        "after": after,
+        "impact": impact,
+        "note": note,
+    }
 
 
-def run_sensitivity_analysis(graph: OrgGraph, source, target,
-                             do_print: bool = True) -> list[dict]:
+def run_sensitivity_analysis(
+    graph: OrgGraph, source, target, do_print: bool = True
+) -> list[dict]:
     """Rich sensitivity analysis: perturb the graph and measure how much the
     diagnosis moves.
 
@@ -185,32 +204,51 @@ def run_sensitivity_analysis(graph: OrgGraph, source, target,
     base = compute_metrics(graph, source, target)
 
     # --- Scenario 1: add a direct shortcut ---
-    g1 = add_edge_scenario(
-        graph, Edge(source, target, weight=0.5, directed=False))
-    blocks.append(_scenario_block(
-        graph, "1. add direct shortcut", g1, source, target,
-        "a direct channel should shorten the path and lower its cost"))
+    g1 = add_edge_scenario(graph, Edge(source, target, weight=0.5, directed=False))
+    blocks.append(
+        _scenario_block(
+            graph,
+            "1. add direct shortcut",
+            g1,
+            source,
+            target,
+            "a direct channel should shorten the path and lower its cost",
+        )
+    )
 
     # --- Scenario 2: remove the most central node (not source/target) ---
     scores = betweenness_centrality(graph.as_undirected())
-    central = next(nid for nid, _ in sorted(scores.items(), key=lambda kv: -kv[1])
-                   if nid not in (source, target))
+    central = next(
+        nid
+        for nid, _ in sorted(scores.items(), key=lambda kv: -kv[1])
+        if nid not in (source, target)
+    )
     g2 = remove_node_scenario(graph, central)
-    blocks.append(_scenario_block(
-        graph, "2. remove central node", g2, source, target,
-        f"removing {graph.nodes[central].label} (top relay) tests robustness"))
+    blocks.append(
+        _scenario_block(
+            graph,
+            "2. remove central node",
+            g2,
+            source,
+            target,
+            f"removing {graph.nodes[central].label} (top relay) tests robustness",
+        )
+    )
 
     # --- Scenario 3: increase the weight of the first edge on the path ---
     path, _ = shortest_path(graph.as_undirected(), source, target)
     if path and len(path) >= 2:
         u, v = path[0], path[1]
         g3 = change_weight_scenario(graph, u, v, new_weight=10.0)
-        note3 = (f"more friction on {graph.nodes[u].label}--"
-                 f"{graph.nodes[v].label} raises the cost")
+        note3 = (
+            f"more friction on {graph.nodes[u].label}--"
+            f"{graph.nodes[v].label} raises the cost"
+        )
     else:
         g3, note3 = graph, "no path to perturb"
-    blocks.append(_scenario_block(
-        graph, "3. heavier path edge", g3, source, target, note3))
+    blocks.append(
+        _scenario_block(graph, "3. heavier path edge", g3, source, target, note3)
+    )
 
     # --- Scenario 4: cut a key coordination edge on the path ---
     if path and len(path) >= 3:
@@ -218,12 +256,15 @@ def run_sensitivity_analysis(graph: OrgGraph, source, target,
         mid = len(path) // 2
         cu, cv = path[mid - 1], path[mid]
         g4 = remove_edge_scenario(graph, cu, cv)
-        note4 = (f"cutting {graph.nodes[cu].label}--{graph.nodes[cv].label} "
-                 f"forces a detour or breaks the link")
+        note4 = (
+            f"cutting {graph.nodes[cu].label}--{graph.nodes[cv].label} "
+            f"forces a detour or breaks the link"
+        )
     else:
         g4, note4 = graph, "path too short to cut a relay"
-    blocks.append(_scenario_block(
-        graph, "4. cut coordination edge", g4, source, target, note4))
+    blocks.append(
+        _scenario_block(graph, "4. cut coordination edge", g4, source, target, note4)
+    )
 
     if do_print:
         _print_sensitivity_report(graph, source, target, base, blocks)
@@ -231,10 +272,10 @@ def run_sensitivity_analysis(graph: OrgGraph, source, target,
 
 
 _METRIC_LABELS = {
-    "bfs_distance":     "BFS distance",
-    "dijkstra_cost":    "Dijkstra cost",
-    "max_centrality":   "Max betweenness",
-    "mst_weight":       "Skeleton cost",
+    "bfs_distance": "BFS distance",
+    "dijkstra_cost": "Dijkstra cost",
+    "max_centrality": "Max betweenness",
+    "mst_weight": "Skeleton cost",
     "n_feedback_loops": "SCC loops",
 }
 
@@ -242,8 +283,10 @@ _METRIC_LABELS = {
 def _print_sensitivity_report(graph, source, target, base, blocks) -> None:
     """Readable, jury-friendly report: per-scenario metric deltas, an impact
     ranking, and a robustness verdict."""
-    print(f"SENSITIVITY ANALYSIS  |  pair {source} ({graph.nodes[source].label})"
-          f"  ->  {target} ({graph.nodes[target].label})")
+    print(
+        f"SENSITIVITY ANALYSIS  |  pair {source} ({graph.nodes[source].label})"
+        f"  ->  {target} ({graph.nodes[target].label})"
+    )
     print("=" * 78)
     print("Baseline metrics (unperturbed graph):")
     for k, lab in _METRIC_LABELS.items():
@@ -278,17 +321,26 @@ def _print_sensitivity_report(graph, source, target, base, blocks) -> None:
 
     # Robustness verdict for the pair.
     worst = ranked[0]
-    lost_pairs = [b for b in blocks
-                  if b["before"]["bfs_distance"] is not None
-                  and b["after"]["bfs_distance"] is None]
+    lost_pairs = [
+        b
+        for b in blocks
+        if b["before"]["bfs_distance"] is not None
+        and b["after"]["bfs_distance"] is None
+    ]
     print("Verdict:")
     if lost_pairs:
         names = ", ".join(b["scenario"] for b in lost_pairs)
-        print(f"    FRAGILE link: the {source}->{target} connection BREAKS under "
-              f"[{names}]. The path depends on a single critical relay.")
+        print(
+            f"    FRAGILE link: the {source}->{target} connection BREAKS under "
+            f"[{names}]. The path depends on a single critical relay."
+        )
     else:
-        print(f"    ROBUST link: the {source}->{target} connection survives every "
-              f"perturbation; the most disruptive is '{worst['scenario']}' "
-              f"(impact {worst['impact']}), but communication still flows.")
-    print("    Reading: a metric that moves a lot, or a connection that breaks, "
-          "marks a structurally important relation or relay.")
+        print(
+            f"    ROBUST link: the {source}->{target} connection survives every "
+            f"perturbation; the most disruptive is '{worst['scenario']}' "
+            f"(impact {worst['impact']}), but communication still flows."
+        )
+    print(
+        "    Reading: a metric that moves a lot, or a connection that breaks, "
+        "marks a structurally important relation or relay."
+    )

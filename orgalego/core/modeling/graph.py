@@ -3,8 +3,6 @@ from orgalego.core.modeling.node import Node
 
 
 class OrgGraph:
-
-
     def __init__(self) -> None:
         self.nodes: dict[str, Node] = {}
         self.edges: list[Edge] = []
@@ -32,8 +30,7 @@ class OrgGraph:
         """
         # Shortcut style: first two positional args are the endpoints.
         if not isinstance(edge, Edge):
-            edge = Edge(source=edge, target=target, weight=weight,
-                        directed=directed)
+            edge = Edge(source=edge, target=target, weight=weight, directed=directed)
 
         if edge.source not in self.nodes:
             raise ValueError(f"Edge to unknown node: '{edge.source}'.")
@@ -50,8 +47,9 @@ class OrgGraph:
         if node_id not in self.nodes:
             raise ValueError(f"Unknown node: '{node_id}'.")
         del self.nodes[node_id]
-        self.edges = [e for e in self.edges
-                      if e.source != node_id and e.target != node_id]
+        self.edges = [
+            e for e in self.edges if e.source != node_id and e.target != node_id
+        ]
         # Rebuild the adjacency from scratch to stay consistent.
         self.adjacency = {nid: [] for nid in self.nodes}
         kept = self.edges
@@ -131,8 +129,12 @@ class OrgGraph:
         for node in self.nodes.values():
             g.add_node(node)
         for edge in self.edges:
-            g.add_edge(Edge(
-                source=edge.source, target=edge.target, weight=edge.weight,
-                directed=False,
-            ))
+            g.add_edge(
+                Edge(
+                    source=edge.source,
+                    target=edge.target,
+                    weight=edge.weight,
+                    directed=False,
+                )
+            )
         return g

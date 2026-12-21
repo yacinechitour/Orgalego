@@ -5,7 +5,6 @@ from orgalego.core.modeling.node import NodeId
 
 @dataclass
 class Edge:
-
     source: NodeId
     target: NodeId
     weight: float = 1.0

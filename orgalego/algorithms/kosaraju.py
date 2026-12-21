@@ -5,7 +5,7 @@ def _build_directed_adjacency(graph: OrgGraph) -> dict[str, list[str]]:
 
     adj: dict[str, list[str]] = {nid: [] for nid in graph.node_ids()}
     for u in graph.node_ids():
-        for (v, _c) in graph.neighbors(u):
+        for v, _c in graph.neighbors(u):
             adj[u].append(v)
     return adj
 
@@ -31,12 +31,12 @@ def _dfs_finish_order(adj: dict[str, list[str]]) -> list[str]:
         while stack:
             node, processed = stack.pop()
             if processed:
-                order.append(node)  
+                order.append(node)
                 continue
             if node in visited:
                 continue
             visited.add(node)
-            stack.append((node, True))  
+            stack.append((node, True))
             for nb in adj[node]:
                 if nb not in visited:
                     stack.append((nb, False))

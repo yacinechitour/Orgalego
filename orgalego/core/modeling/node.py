@@ -17,7 +17,6 @@ def rank_band(rank: float) -> str:
 
 @dataclass
 class Node:
-
     id: NodeId
     label: str
     rank: float

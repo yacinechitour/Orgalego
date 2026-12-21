@@ -116,14 +116,21 @@ def _build_report(
 
     # --- Population counts (by node_type and role_family) ---
     n_people = sum(1 for n in graph.nodes.values() if n.node_type == "person")
-    n_inst = sum(1 for n in graph.nodes.values()
-                 if n.node_type in ("organization", "division", "team", "support"))
-    n_contributors = sum(1 for n in graph.nodes.values() if n.role_family == "contributor")
-    n_members = sum(1 for n in graph.nodes.values()
-                     if n.role_family in ("member", "senior_member"))
-    n_representatives = sum(1 for n in graph.nodes.values() if n.role_family == "representative")
-    n_leads = sum(1 for n in graph.nodes.values()
-                  if n.role_family == "lead")
+    n_inst = sum(
+        1
+        for n in graph.nodes.values()
+        if n.node_type in ("organization", "division", "team", "support")
+    )
+    n_contributors = sum(
+        1 for n in graph.nodes.values() if n.role_family == "contributor"
+    )
+    n_members = sum(
+        1 for n in graph.nodes.values() if n.role_family in ("member", "senior_member")
+    )
+    n_representatives = sum(
+        1 for n in graph.nodes.values() if n.role_family == "representative"
+    )
+    n_leads = sum(1 for n in graph.nodes.values() if n.role_family == "lead")
     lines.append(
         f"Population: {n_people} people, {n_inst} structural nodes "
         f"(organization / divisions / teams / support) | "
@@ -144,14 +151,18 @@ def _build_report(
     dist = result.distances.get(deep_node)
     if path and dist is not None:
         readable = " -> ".join(_label(graph, n) for n in path)
-        lines.append(f"    {_label(graph, root)} -> {_label(graph, deep_node)} : distance {dist}")
+        lines.append(
+            f"    {_label(graph, root)} -> {_label(graph, deep_node)} : distance {dist}"
+        )
         lines.append(f"    Path: {readable}")
         lines.append(
             f"    Interpretation: {_label(graph, deep_node)} is {dist} "
             f"relation(s) away from top management."
         )
     else:
-        lines.append(f"    {_label(graph, deep_node)} is not reachable from top management.")
+        lines.append(
+            f"    {_label(graph, deep_node)} is not reachable from top management."
+        )
     lines.append("")
 
     # --- 2. Dijkstra: coordination cost ---
@@ -163,7 +174,9 @@ def _build_report(
     p, cost = shortest_path(comm_graph, flow_source, flow_target)
     if p:
         readable = " -> ".join(_label(graph, n) for n in p)
-        lines.append(f"    {_label(graph, flow_source)} -> {_label(graph, flow_target)} :")
+        lines.append(
+            f"    {_label(graph, flow_source)} -> {_label(graph, flow_target)} :"
+        )
         lines.append(f"    {readable}")
         lines.append(f"    Total cost: {round(cost, 2)}")
         if len(p) > 2:
@@ -173,7 +186,9 @@ def _build_report(
                 f"A direct link would reduce this cost."
             )
     else:
-        lines.append(f"    No path between {_label(graph, flow_source)} and {_label(graph, flow_target)}.")
+        lines.append(
+            f"    No path between {_label(graph, flow_source)} and {_label(graph, flow_target)}."
+        )
     lines.append("")
 
     # --- 3. Kosaraju: dependency loops ---
@@ -199,9 +214,13 @@ def _build_report(
     lines.append(f"    Total cost of the skeleton: {total}")
     lines.append(f"    Kept relations ({len(mst.edges)}):")
     for e in mst.edges:
-        lines.append(f"      {_label(graph, e.source)} -- {_label(graph, e.target)}  (cost {round(e.weight, 3)})")
+        lines.append(
+            f"      {_label(graph, e.source)} -- {_label(graph, e.target)}  (cost {round(e.weight, 3)})"
+        )
     if not is_spanning:
-        lines.append("    Warning: the graph is not connected, some entities are isolated.")
+        lines.append(
+            "    Warning: the graph is not connected, some entities are isolated."
+        )
     else:
         lines.append(
             "    Interpretation: these are the relations needed to keep the "
@@ -269,8 +288,10 @@ def run_bfs_diagnosis(graph: OrgGraph, source, target, do_print: bool = True):
             readable = " -> ".join(graph.nodes[n].label for n in path)
             print(f"  Distance: {distance} hop(s)")
             print(f"  Path: {readable}")
-            print(f"  Interpretation: {graph.nodes[target].label} is {distance} "
-                  f"relation(s) away from {graph.nodes[source].label}.")
+            print(
+                f"  Interpretation: {graph.nodes[target].label} is {distance} "
+                f"relation(s) away from {graph.nodes[source].label}."
+            )
     return distance, path
 
 
@@ -309,8 +330,10 @@ def run_kosaraju_diagnosis(graph: OrgGraph, do_print: bool = True):
         for comp in loops:
             print("  Loop:", [graph.nodes[n].label for n in comp])
         if loops:
-            print("  Interpretation: inside each loop, members depend on one "
-                  "another mutually (e.g. a cohort: representative <-> contributors).")
+            print(
+                "  Interpretation: inside each loop, members depend on one "
+                "another mutually (e.g. a cohort: representative <-> contributors)."
+            )
         else:
             print("  No dependency loop: the directed graph is acyclic.")
     return components
@@ -344,10 +367,7 @@ def run_kruskal_diagnosis(
         )
 
         if root_id is None:
-            root_id = max(
-                mst.nodes.keys(),
-                key=lambda nid: graph.nodes[nid].rank
-            )
+            root_id = max(mst.nodes.keys(), key=lambda nid: graph.nodes[nid].rank)
 
         print(f"\nMST tree rooted at: {graph.nodes[root_id].label}\n")
 
@@ -364,16 +384,11 @@ def run_kruskal_diagnosis(
                 return
 
             children = [
-                (v, weight)
-                for v, weight in mst.neighbors(node_id)
-                if v not in visited
+                (v, weight) for v, weight in mst.neighbors(node_id) if v not in visited
             ]
 
             children.sort(
-                key=lambda x: (
-                    -graph.nodes[x[0]].rank,
-                    graph.nodes[x[0]].label
-                )
+                key=lambda x: (-graph.nodes[x[0]].rank, graph.nodes[x[0]].label)
             )
 
             shown_children = children[:max_children]
@@ -394,9 +409,7 @@ def run_kruskal_diagnosis(
                 print_tree(child_id, next_prefix, depth + 1)
 
             if len(children) > max_children:
-                print(
-                    f"{prefix}└── ... (+{len(children) - max_children} more)"
-                )
+                print(f"{prefix}└── ... (+{len(children) - max_children} more)")
 
         print_tree(root_id)
 
@@ -418,8 +431,10 @@ def run_betweenness_diagnosis(graph: OrgGraph, top_k: int = 10, do_print: bool =
             n = graph.nodes[nid]
             kind = n.role_family or n.node_type
             print(f"  {nid:>3} | {n.label:24.24} | {kind:24.24} | {score}")
-        print("  Interpretation: high score = frequent transit point, hence a "
-              "potential bottleneck if unavailable.")
+        print(
+            "  Interpretation: high score = frequent transit point, hence a "
+            "potential bottleneck if unavailable."
+        )
     return scores
 
 
@@ -438,6 +453,8 @@ def run_louvain_diagnosis(graph: OrgGraph, band=None, do_print: bool = True):
         for i, comm in enumerate(result["communities"], 1):
             labels = [graph.nodes[n].label for n in comm if n in graph.nodes]
             print(f"    Community {i} ({len(labels)}): {labels}")
-        print("  Interpretation: high modularity = tightly-knit groups loosely "
-              "linked to each other (silos).")
+        print(
+            "  Interpretation: high modularity = tightly-knit groups loosely "
+            "linked to each other (silos)."
+        )
     return result
